@@ -666,7 +666,6 @@ function applyAuthPill(user) {
   $("authUserPill").hidden = false;
   $("authUserRole").textContent = user.role;
   $("authUserName").textContent = user.name || user.email || user.id;
-  $("btnAuthLink").hidden = true;
   $("btnSignOut").hidden = false;
 }
 
