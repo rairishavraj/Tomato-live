@@ -4,7 +4,7 @@ import type { AppEnv } from "../../config/env.js";
 import type { Database } from "../../db/pool.js";
 import type { LocationStore } from "../../location/store.js";
 import { AppError } from "../auth/errors.js";
-import { createAuthGuard } from "../auth/jwt.js";
+import { assertOrderAccess, createPermissionGuard } from "../auth/rbac.js";
 import type { OrderRow } from "../orders/service.js";
 
 const supportAskSchema = z.object({
@@ -207,7 +207,7 @@ export function registerSupportRoutes(
   app.post(
     "/api/support/ask",
     {
-      preHandler: createAuthGuard(env.JWT_SECRET),
+      preHandler: createPermissionGuard(env.JWT_SECRET, ["support:ask:own", "support:ask:any"]),
       schema: {
         tags: ["AI Support"],
         summary: "Answer order status & delay questions strictly from live tool calls",
@@ -238,6 +238,7 @@ export function registerSupportRoutes(
         throw new AppError(404, "ORDER_NOT_FOUND", `Order '${orderId}' not found`);
       }
       const order = orderRes.rows[0]!;
+      assertOrderAccess(request.authUser!, order, "support");
       toolTraces.push({
         tool: "get_order_snapshot",
         args: { order_id: orderId },

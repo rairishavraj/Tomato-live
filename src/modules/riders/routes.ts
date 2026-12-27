@@ -6,7 +6,7 @@ import type { LocationStore } from "../../location/store.js";
 import type { RealtimeBus } from "../../realtime/bus.js";
 import { estimateEtaSeconds } from "../../realtime/eta.js";
 import { AppError } from "../auth/errors.js";
-import { createAuthGuard } from "../auth/jwt.js";
+import { assertRiderAccess, createPermissionGuard } from "../auth/rbac.js";
 
 const locationSchema = z.object({
   lat: z.number().min(-90).max(90),
@@ -28,7 +28,10 @@ export function registerRiderRoutes(
   app.post(
     "/api/riders/:id/location",
     {
-      preHandler: createAuthGuard(env.JWT_SECRET, ["rider", "admin"]),
+      preHandler: createPermissionGuard(env.JWT_SECRET, [
+        "rider:location:write:own",
+        "rider:location:write:any",
+      ]),
       schema: {
         tags: ["Riders"],
         summary: "Ingest rider GPS ping (every ~5s) into Redis GEO store",
@@ -50,10 +53,7 @@ export function registerRiderRoutes(
     },
     async (request, reply) => {
       const { id: riderId } = request.params as { id: string };
-      const user = request.authUser!;
-      if (user.role === "rider" && user.id !== riderId) {
-        throw new AppError(403, "FORBIDDEN", "Riders can only update their own location");
-      }
+      assertRiderAccess(request.authUser!, riderId, "location");
 
       const parsed = locationSchema.safeParse(request.body);
       if (!parsed.success) {
@@ -130,7 +130,10 @@ export function registerRiderRoutes(
   app.get(
     "/api/riders/:id/offers",
     {
-      preHandler: createAuthGuard(env.JWT_SECRET, ["rider", "admin"]),
+      preHandler: createPermissionGuard(env.JWT_SECRET, [
+        "rider:offers:read:own",
+        "rider:offers:read:any",
+      ]),
       schema: {
         tags: ["Riders"],
         summary: "List active pending dispatch offers for a rider",
@@ -143,10 +146,7 @@ export function registerRiderRoutes(
     },
     async (request, reply) => {
       const { id: riderId } = request.params as { id: string };
-      const user = request.authUser!;
-      if (user.role === "rider" && user.id !== riderId) {
-        throw new AppError(403, "FORBIDDEN", "Riders can only view their own offers");
-      }
+      assertRiderAccess(request.authUser!, riderId, "offers:read");
 
       const res = await db.query<{
         id: string;
@@ -177,7 +177,10 @@ export function registerRiderRoutes(
   app.post(
     "/api/riders/:id/offers/:offerId/accept",
     {
-      preHandler: createAuthGuard(env.JWT_SECRET, ["rider", "admin"]),
+      preHandler: createPermissionGuard(env.JWT_SECRET, [
+        "rider:offers:accept:own",
+        "rider:offers:accept:any",
+      ]),
       schema: {
         tags: ["Riders"],
         summary: "Atomically accept a dispatch offer (race-safe, capacity-safe, timeout-safe)",
@@ -193,10 +196,7 @@ export function registerRiderRoutes(
     },
     async (request, reply) => {
       const { id: riderId, offerId } = request.params as { id: string; offerId: string };
-      const user = request.authUser!;
-      if (user.role === "rider" && user.id !== riderId) {
-        throw new AppError(403, "FORBIDDEN", "Riders can only accept their own offers");
-      }
+      assertRiderAccess(request.authUser!, riderId, "offers:accept");
 
       const result = await db.withTransaction(async (client) => {
         // 1. Lock offer row first.

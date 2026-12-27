@@ -3,6 +3,7 @@ import { z } from "zod";
 import type { AppEnv } from "../../config/env.js";
 import { AppError } from "../auth/errors.js";
 import { createAuthGuard } from "../auth/jwt.js";
+import { assertOrderAccess, createPermissionGuard } from "../auth/rbac.js";
 import type { OrderService } from "./service.js";
 import type { OrderStatus } from "./state-machine.js";
 
@@ -38,7 +39,7 @@ export function registerOrderRoutes(
   app.post(
     "/api/orders",
     {
-      preHandler: createAuthGuard(env.JWT_SECRET, ["customer", "admin"]),
+      preHandler: createPermissionGuard(env.JWT_SECRET, ["order:create"]),
       schema: {
         tags: ["Orders"],
         summary: "Create a new order (requires Idempotency-Key header)",
@@ -129,6 +130,7 @@ export function registerOrderRoutes(
     async (request, reply) => {
       const { id } = request.params as { id: string };
       const order = await orderService.getOrder(id);
+      assertOrderAccess(request.authUser!, order, "read");
       return reply.send(order);
     },
   );

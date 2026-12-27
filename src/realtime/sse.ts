@@ -4,6 +4,7 @@ import type { Database } from "../db/pool.js";
 import type { LocationStore } from "../location/store.js";
 import { AppError } from "../modules/auth/errors.js";
 import { createAuthGuard } from "../modules/auth/jwt.js";
+import { assertOrderAccess } from "../modules/auth/rbac.js";
 import type { OrderRow } from "../modules/orders/service.js";
 import type { RealtimeBus, TrackingEvent } from "./bus.js";
 
@@ -56,13 +57,7 @@ export function registerRealtimeRoutes(
       }
 
       const order = orderRes.rows[0]!;
-      const user = request.authUser!;
-      if (user.role === "customer" && order.customer_id !== user.id) {
-        throw new AppError(403, "FORBIDDEN", "Customers can only track their own orders");
-      }
-      if (user.role === "restaurant" && order.restaurant_id !== user.id) {
-        throw new AppError(403, "FORBIDDEN", "Restaurants can only track their own orders");
-      }
+      assertOrderAccess(request.authUser!, order, "track");
 
       const riderLoc = order.rider_id
         ? await locationStore.getLocation(order.rider_id)
