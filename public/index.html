@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tomato Live — Order Dispatch & Live Tracking Console</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+  <link rel="stylesheet" href="/ui/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-logo" aria-hidden="true">🍅</div>
+        <div>
+          <h1 class="brand-title">Tomato Live</h1>
+          <p class="brand-sub">Dispatch &amp; Real-Time Tracking Console</p>
+        </div>
+      </div>
+
+      <div class="topbar-center">
+        <div class="health-pill" id="healthPill">
+          <span class="dot dot-warn" id="healthDot"></span>
+          <span id="healthText">Checking backend...</span>
+        </div>
+        <div class="metric-chip" id="chipActors">
+          <span class="label">Fleet</span>
+          <span class="value" id="statRiders">0 riders</span>
+        </div>
+        <div class="metric-chip" id="chipOrders">
+          <span class="label">Active Order</span>
+          <span class="value mono" id="statActiveOrder">—</span>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <button class="btn btn-secondary btn-sm" id="btnSeedFleet" type="button">
+          Seed Demo Fleet
+        </button>
+        <a class="btn btn-ghost btn-sm" href="/docs" target="_blank" rel="noopener">
+          OpenAPI /docs ↗
+        </a>
+      </div>
+    </header>
+
+    <!-- Main Split Layout -->
+    <main class="workspace">
+      <!-- Left: Live City Map + Fleet Roster -->
+      <section class="panel map-panel">
+        <div class="panel-header">
+          <div>
+            <h2>Live Dispatch Map</h2>
+            <p class="muted">Bengaluru test grid · GEO radius search &amp; 5s rider pings</p>
+          </div>
+          <div class="legend">
+            <span class="legend-item"><i class="swatch sw-rest"></i>Restaurant</span>
+            <span class="legend-item"><i class="swatch sw-rider"></i>Rider</span>
+            <span class="legend-item"><i class="swatch sw-drop"></i>Dropoff</span>
+          </div>
+        </div>
+        <div class="map-wrap">
+          <div id="map"></div>
+          <div class="map-overlay-card" id="mapOverlay">
+            <div class="overlay-row">
+              <span class="overlay-label">SSE Stream</span>
+              <span class="badge badge-muted" id="sseBadge">Disconnected</span>
+            </div>
+            <div class="overlay-row">
+              <span class="overlay-label">Live ETA</span>
+              <span class="overlay-eta" id="liveEta">—</span>
+            </div>
+            <div class="overlay-row">
+              <span class="overlay-label">Assigned Rider</span>
+              <span class="mono small" id="liveRider">Unassigned</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="fleet-strip">
+          <div class="strip-head">
+            <h3>Active Fleet &amp; Offers</h3>
+            <button class="btn btn-ghost btn-xs" id="btnRefreshOffers" type="button">Refresh Offers</button>
+          </div>
+          <div class="fleet-grid" id="fleetGrid">
+            <div class="empty-state small">Click <strong>Seed Demo Fleet</strong> to spawn restaurants, customers, and riders near the map center.</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right: Interactive Control Tabs -->
+      <section class="panel control-panel">
+        <nav class="tabs" role="tablist">
+          <button class="tab active" data-tab="orders" role="tab" type="button">Orders &amp; Dispatch</button>
+          <button class="tab" data-tab="tracking" role="tab" type="button">Live SSE Tracking</button>
+          <button class="tab" data-tab="support" role="tab" type="button">AI Support</button>
+        </nav>
+
+        <!-- TAB 1: Orders & Dispatch -->
+        <div class="tab-body active" id="tab-orders">
+          <div class="card">
+            <div class="card-head">
+              <h3>1. Create Order</h3>
+              <button class="btn btn-primary btn-xs" id="btnAutoPlay" type="button">
+                ▶ Auto-Run Full Delivery
+              </button>
+            </div>
+            <form id="orderForm" class="form-grid">
+              <label class="field">
+                <span>Restaurant</span>
+                <select id="selectRestaurant" required></select>
+              </label>
+              <label class="field">
+                <span>Customer</span>
+                <select id="selectCustomer" required></select>
+              </label>
+              <label class="field">
+                <span>Item</span>
+                <input id="inputItemName" type="text" value="Masala Dosa Combo" required />
+              </label>
+              <div class="field-row">
+                <label class="field">
+                  <span>Qty</span>
+                  <input id="inputItemQty" type="number" min="1" max="20" value="1" required />
+                </label>
+                <label class="field">
+                  <span>Price (₹)</span>
+                  <input id="inputItemPrice" type="number" min="1" step="1" value="240" required />
+                </label>
+              </div>
+              <label class="field field-full">
+                <span>Idempotency-Key</span>
+                <div class="input-with-btn">
+                  <input id="inputIdemKey" type="text" class="mono" placeholder="auto-generated" />
+                  <button class="btn btn-ghost btn-xs" id="btnNewIdemKey" type="button">New Key</button>
+                </div>
+              </label>
+              <div class="field-full form-actions">
+                <button class="btn btn-primary" type="submit" id="btnPlaceOrder">Place Order</button>
+                <button class="btn btn-secondary" type="button" id="btnReplayOrder" disabled>
+                  Test Idempotent Replay
+                </button>
+              </div>
+            </form>
+          </div>
+
+          <div class="card" id="activeOrderCard">
+            <div class="card-head">
+              <h3>2. Order Lifecycle &amp; Payment</h3>
+              <span class="badge badge-muted" id="orderStatusBadge">NO ORDER</span>
+            </div>
+
+            <div class="stepper" id="statusStepper">
+              <div class="step" data-step="PLACED"><span>1</span>PLACED</div>
+              <div class="step" data-step="ACCEPTED"><span>2</span>ACCEPTED</div>
+              <div class="step" data-step="READY"><span>3</span>READY</div>
+              <div class="step" data-step="PICKED_UP"><span>4</span>PICKED_UP</div>
+              <div class="step" data-step="DELIVERED"><span>5</span>DELIVERED</div>
+            </div>
+
+            <div class="order-meta" id="orderMeta">
+              <div><span class="meta-k">Order ID</span><span class="meta-v mono" id="metaOrderId">—</span></div>
+              <div><span class="meta-k">Payment</span><span class="meta-v" id="metaPayment">—</span></div>
+              <div><span class="meta-k">Total</span><span class="meta-v" id="metaTotal">—</span></div>
+              <div><span class="meta-k">Surge</span><span class="meta-v" id="metaSurge">—</span></div>
+            </div>
+
+            <div class="action-grid">
+              <button class="btn btn-accent" id="btnPayWebhook" type="button" disabled>
+                Pay (HMAC Webhook)
+              </button>
+              <button class="btn btn-secondary" id="btnMarkAccepted" type="button" disabled>
+                Accept (Restaurant)
+              </button>
+              <button class="btn btn-secondary" id="btnMarkReady" type="button" disabled>
+                Ready → Dispatch
+              </button>
+              <button class="btn btn-secondary" id="btnMarkPickedUp" type="button" disabled>
+                Picked Up (Rider)
+              </button>
+              <button class="btn btn-success" id="btnMarkDelivered" type="button" disabled>
+                Delivered (Rider)
+              </button>
+              <button class="btn btn-danger-outline" id="btnCancelOrder" type="button" disabled>
+                Cancel Order
+              </button>
+            </div>
+            <div class="webhook-row">
+              <label class="muted small">Webhook Secret (for browser HMAC signing):</label>
+              <input id="inputWebhookSecret" type="text" class="mono input-inline" value="whsec_aiopen_r2_test" />
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <h3>3. Pending Rider Offers</h3>
+              <span class="muted small" id="offerSummary">Waiting for READY order</span>
+            </div>
+            <div id="offersList" class="offers-list">
+              <div class="empty-state small">No pending offers yet. Mark an order <strong>READY</strong> to trigger the async dispatch worker.</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 2: Live SSE Tracking -->
+        <div class="tab-body" id="tab-tracking">
+          <div class="card">
+            <div class="card-head">
+              <h3>SSE Stream Monitor</h3>
+              <div class="inline-actions">
+                <button class="btn btn-secondary btn-xs" id="btnConnectSse" type="button" disabled>Reconnect SSE</button>
+                <button class="btn btn-ghost btn-xs" id="btnClearLog" type="button">Clear</button>
+              </div>
+            </div>
+            <p class="muted small">
+              Live subscription to <code class="mono">GET /api/orders/:id/track?token=...</code>.
+              Includes initial snapshot, status transitions, rider assignments, and 5s GPS pings with updated ETA.
+            </p>
+            <div class="sse-controls">
+              <button class="btn btn-secondary btn-sm" id="btnPingRiderStep" type="button" disabled>
+                Simulate Rider Move Ping
+              </button>
+              <button class="btn btn-ghost btn-sm" id="btnStartAutoMove" type="button" disabled>
+                Start Auto-Move
+              </button>
+            </div>
+            <div class="event-log" id="sseLog">
+              <div class="empty-state small">Place an order to automatically attach to its SSE tracking stream.</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 3: AI Support -->
+        <div class="tab-body" id="tab-support">
+          <div class="card">
+            <div class="card-head">
+              <h3>Grounded AI Support Agent</h3>
+              <span class="badge badge-emerald" id="supportProviderBadge">Tool-Calling</span>
+            </div>
+            <p class="muted small">
+              Calls <code class="mono">POST /api/support/ask</code> using 4 read-only live tools
+              (snapshot, events, rider location/ETA, delay classifier). Never invents an order status.
+            </p>
+            <div class="quick-prompts">
+              <button class="btn btn-ghost btn-xs" data-prompt="Where is my order?" type="button">Where is my order?</button>
+              <button class="btn btn-ghost btn-xs" data-prompt="Why is my order late?" type="button">Why is my order late?</button>
+              <button class="btn btn-ghost btn-xs" data-prompt="What is the current ETA and rider location?" type="button">ETA &amp; Rider?</button>
+            </div>
+            <form id="supportForm" class="support-form">
+              <input id="inputSupportQuestion" type="text" placeholder="Ask about the active order..." value="Why is my order late?" required />
+              <button class="btn btn-primary" type="submit" id="btnAskSupport" disabled>Ask</button>
+            </form>
+
+            <div class="support-answer" id="supportAnswerBox" hidden>
+              <div class="answer-head">
+                <span class="badge badge-amber" id="supportDelayBadge">ON_TIME</span>
+                <span class="badge badge-muted" id="supportStatusBadge">PLACED</span>
+                <span class="muted small mono" id="supportProviderText"></span>
+              </div>
+              <p id="supportAnswerText"></p>
+              <details class="tool-trace">
+                <summary>View tool call execution trace (4 tools)</summary>
+                <pre id="supportToolTrace"></pre>
+              </details>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Toast Notifications -->
+    <div class="toast-container" id="toastContainer" aria-live="polite"></div>
+  </div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <script type="module" src="/ui/js/app.js"></script>
+</body>
+</html>
