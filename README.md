@@ -53,6 +53,19 @@ npm run typecheck && npm run build
 BASE_URL=http://localhost:3000 npm run simulate
 ```
 
+## RBAC (Role-Based Access Control)
+
+Tomato Live enforces centralized **permission-based + object-level RBAC** (`src/modules/auth/rbac.ts`):
+
+| Role | Key Permissions |
+|---|---|
+| `customer` | Create orders, read/track/cancel own orders, ask AI support on own orders |
+| `restaurant` | Read/track own orders, transition own orders to `ACCEPTED`/`READY`/`CANCELLED`, ask AI support on own orders |
+| `rider` | Read/track assigned orders, update own location, list/accept own offers, transition assigned orders to `PICKED_UP`/`DELIVERED` |
+| `admin` | Full cross-tenant access + `GET /api/admin/rbac/matrix` + `GET /api/admin/overview` |
+
+Inspect the active JWT's resolved permissions anytime via `GET /api/auth/me`.
+
 ## Required API Contract & Test Hooks
 
 | Endpoint | Purpose |
