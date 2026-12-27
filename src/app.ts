@@ -1,3 +1,6 @@
+import { readFile } from "node:fs/promises";
+import { extname, join, normalize, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import Fastify, { type FastifyInstance } from "fastify";
 import cors from "@fastify/cors";
 import rateLimit from "@fastify/rate-limit";
@@ -180,13 +183,52 @@ export async function buildApp(overrides?: Partial<AppEnv>): Promise<AppContext>
     onDispatchEnqueued: () => dispatchWorker.wake(),
   });
 
-  // Health & root endpoints
-  app.get("/", async () => ({
-    name: "Tomato Live API",
-    status: "ok",
-    docs: "/docs",
-    health: "/health",
-  }));
+  const publicDir = resolve(fileURLToPath(new URL("../public", import.meta.url)));
+  const mimeTypes: Record<string, string> = {
+    ".html": "text/html; charset=utf-8",
+    ".css": "text/css; charset=utf-8",
+    ".js": "application/javascript; charset=utf-8",
+    ".svg": "image/svg+xml",
+    ".png": "image/png",
+    ".json": "application/json; charset=utf-8",
+  };
+
+  const sendStaticFile = async (relPath: string, reply: { code: (n: number) => { type: (t: string) => { send: (d: unknown) => unknown } }; type: (t: string) => { send: (d: unknown) => unknown } }) => {
+    const safeRel = normalize(relPath).replace(/^(\.\.(\/|\\|$))+/, "");
+    const fullPath = join(publicDir, safeRel);
+    if (!fullPath.startsWith(publicDir)) {
+      return reply.code(403).type("application/json").send(formatErrorBody("FORBIDDEN", "Invalid asset path"));
+    }
+    try {
+      const content = await readFile(fullPath);
+      const mime = mimeTypes[extname(fullPath)] ?? "application/octet-stream";
+      return reply.type(mime).send(content);
+    } catch {
+      return reply.code(404).type("application/json").send(formatErrorBody("NOT_FOUND", "Asset not found"));
+    }
+  };
+
+  // Health & root endpoints (browsers get the live UI; API clients get JSON).
+  app.get("/", async (request, reply) => {
+    const accept = String(request.headers.accept ?? "");
+    if (accept.includes("text/html")) {
+      return sendStaticFile("index.html", reply);
+    }
+    return {
+      name: "Tomato Live API",
+      status: "ok",
+      ui: "/ui",
+      docs: "/docs",
+      health: "/health",
+    };
+  });
+
+  app.get("/ui", async (_request, reply) => sendStaticFile("index.html", reply));
+  app.get("/ui/", async (_request, reply) => sendStaticFile("index.html", reply));
+  app.get("/ui/*", async (request, reply) => {
+    const wildcard = (request.params as { "*": string })["*"] || "index.html";
+    return sendStaticFile(wildcard, reply);
+  });
 
   app.get(
     "/health",
