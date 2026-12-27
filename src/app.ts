@@ -13,6 +13,7 @@ import { OfflineSweeper } from "./location/offline-sweeper.js";
 import { createLocationStore, type LocationStore } from "./location/store.js";
 import { AppError, formatErrorBody } from "./modules/auth/errors.js";
 import { registerAuthRoutes } from "./modules/auth/routes.js";
+import { registerRbacRoutes } from "./modules/auth/rbac-routes.js";
 import { DispatchWorker } from "./modules/dispatch/worker.js";
 import { registerEvalRoutes } from "./modules/eval/routes.js";
 import { registerOrderRoutes } from "./modules/orders/routes.js";
@@ -253,6 +254,7 @@ export async function buildApp(overrides?: Partial<AppEnv>): Promise<AppContext>
 
   // Register modular feature routes.
   registerAuthRoutes(app, { db, env, locationStore });
+  registerRbacRoutes(app, { db, env });
   registerEvalRoutes(app, { db, env, locationStore });
   registerOrderRoutes(app, { env, orderService });
   registerPaymentRoutes(app, { db, env, realtimeBus });
