@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tomato Live — Sign In / Sign Up</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/ui/styles.css" />
+  <link rel="stylesheet" href="/ui/auth.css" />
+</head>
+<body>
+  <div class="auth-page">
+    <div class="auth-card">
+      <div class="auth-brand">
+        <div class="brand-logo" aria-hidden="true">🍅</div>
+        <div>
+          <h1 class="brand-title">Tomato Live</h1>
+          <p class="brand-sub">Order Dispatch &amp; Live Tracking Platform</p>
+        </div>
+      </div>
+
+      <div class="auth-tabs" role="tablist">
+        <button class="auth-tab active" data-mode="signin" type="button" role="tab">Sign In</button>
+        <button class="auth-tab" data-mode="signup" type="button" role="tab">Create Account</button>
+      </div>
+
+      <div class="auth-alert" id="authAlert" hidden></div>
+
+      <!-- Sign In Form -->
+      <form id="signinForm" class="auth-form">
+        <label class="field">
+          <span>Email</span>
+          <input id="signinEmail" type="email" autocomplete="email" placeholder="you@example.com" required />
+        </label>
+        <label class="field">
+          <span>Password</span>
+          <input id="signinPassword" type="password" autocomplete="current-password" placeholder="••••••••" required />
+        </label>
+        <button class="btn btn-primary btn-full" id="btnSignin" type="submit">Sign In</button>
+      </form>
+
+      <!-- Sign Up Form -->
+      <form id="signupForm" class="auth-form" hidden>
+        <label class="field">
+          <span>Full Name</span>
+          <input id="signupName" type="text" autocomplete="name" placeholder="Aarav Sharma" minlength="2" required />
+        </label>
+        <label class="field">
+          <span>Email</span>
+          <input id="signupEmail" type="email" autocomplete="email" placeholder="you@example.com" required />
+        </label>
+        <label class="field">
+          <span>Password</span>
+          <input id="signupPassword" type="password" autocomplete="new-password" placeholder="Min. 6 characters" minlength="6" required />
+        </label>
+        <label class="field">
+          <span>Role</span>
+          <select id="signupRole">
+            <option value="customer">Customer — Order &amp; Track</option>
+            <option value="restaurant">Restaurant — Accept &amp; Prepare</option>
+            <option value="rider">Rider — Deliver Orders</option>
+          </select>
+        </label>
+        <label class="field" id="riderCapacityWrap" hidden>
+          <span>Rider Carry Capacity (orders)</span>
+          <input id="signupCapacity" type="number" min="1" max="10" value="2" />
+        </label>
+        <button class="btn btn-primary btn-full" id="btnSignup" type="submit">Create Account</button>
+        <p class="auth-note">
+          Role-Based Access Control (RBAC) is enforced strictly on every API route. Admin accounts cannot be self-registered.
+        </p>
+      </form>
+
+      <div class="auth-footer">
+        <a href="/ui">← Back to Live Dashboard</a>
+        <a href="/docs" target="_blank" rel="noopener">OpenAPI /docs ↗</a>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="/ui/js/auth.js"></script>
+</body>
+</html>

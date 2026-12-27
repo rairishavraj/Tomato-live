@@ -226,6 +226,9 @@ export async function buildApp(overrides?: Partial<AppEnv>): Promise<AppContext>
 
   app.get("/ui", async (_request, reply) => sendStaticFile("index.html", reply));
   app.get("/ui/", async (_request, reply) => sendStaticFile("index.html", reply));
+  app.get("/auth", async (_request, reply) => sendStaticFile("auth.html", reply));
+  app.get("/signin", async (_request, reply) => sendStaticFile("auth.html", reply));
+  app.get("/signup", async (_request, reply) => sendStaticFile("auth.html", reply));
   app.get("/ui/*", async (request, reply) => {
     const wildcard = (request.params as { "*": string })["*"] || "index.html";
     return sendStaticFile(wildcard, reply);
