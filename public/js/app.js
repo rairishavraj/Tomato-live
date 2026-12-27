@@ -645,7 +645,35 @@ $("btnStartAutoMove").addEventListener("click", toggleAutoMove);
 $("btnAutoPlay").addEventListener("click", handleAutoPlay);
 $("supportForm").addEventListener("submit", handleAskSupport);
 
+// Auth session badge (reads localStorage populated by /auth).
+function renderAuthSession() {
+  try {
+    const raw = localStorage.getItem("tomato_auth");
+    const session = raw ? JSON.parse(raw) : null;
+    if (session?.user && session?.token) {
+      $("authUserPill").hidden = false;
+      $("authUserRole").textContent = session.user.role;
+      $("authUserName").textContent = session.user.name || session.user.email || session.user.id;
+      $("btnAuthLink").hidden = true;
+      $("btnSignOut").hidden = false;
+      return;
+    }
+  } catch {
+    // Ignore malformed storage.
+  }
+  $("authUserPill").hidden = true;
+  $("btnAuthLink").hidden = false;
+  $("btnSignOut").hidden = true;
+}
+
+$("btnSignOut").addEventListener("click", () => {
+  localStorage.removeItem("tomato_auth");
+  renderAuthSession();
+  toast("Signed out");
+});
+
 // Init
+renderAuthSession();
 $("inputIdemKey").value = randomIdemKey();
 void checkHealth();
 state.offerPollTimer = setInterval(() => {
