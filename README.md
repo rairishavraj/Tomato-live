@@ -2,9 +2,20 @@
 
 Real-time order dispatch and live tracking backend built with **Node.js 20, TypeScript, Fastify, PostgreSQL, and Redis**.
 
+- **Live Dashboard UI:** `GET /ui` (also served at `/` for browsers)
 - **API Docs (OpenAPI / Swagger UI):** `GET /docs`
 - **Health Check:** `GET /health`
 - **Architecture Deep Dive:** [ARCHITECTURE.md](./ARCHITECTURE.md)
+
+## Live Web Console (`/ui`)
+
+A zero-build, dark-mode dispatch and live tracking dashboard is served directly by Fastify at `/ui`:
+- **Live Leaflet Map** displaying restaurants, moving riders, dropoffs, and route polylines
+- **One-Click Demo Fleet Seeder** (`POST /api/eval/actors`)
+- **Interactive Order Lifecycle** with idempotent replay check and browser-side Web Crypto HMAC-SHA256 webhook signing
+- **Auto-Run Full Delivery** simulation (order → payment → dispatch → offer accept → live moving GPS pings → delivered)
+- **Real-Time SSE Stream Monitor** (`GET /api/orders/:id/track?token=...`)
+- **Grounded AI Support Console** (`POST /api/support/ask`) with expandable 4-tool execution trace
 
 ## Features
 
