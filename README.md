@@ -3,6 +3,7 @@
 Real-time order dispatch and live tracking backend built with **Node.js 20, TypeScript, Fastify, PostgreSQL, and Redis**.
 
 - **Live Dashboard UI:** `GET /ui` (also served at `/` for browsers)
+- **Sign In / Sign Up Page:** `GET /auth` (`/signin`, `/signup`)
 - **API Docs (OpenAPI / Swagger UI):** `GET /docs`
 - **Health Check:** `GET /health`
 - **Architecture Deep Dive:** [ARCHITECTURE.md](./ARCHITECTURE.md)
