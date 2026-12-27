@@ -47,7 +47,7 @@ const envSchema = z.object({
   GEMINI_API_KEY: z.string().optional().default(""),
   GEMINI_MODEL: z.string().default("gemini-2.0-flash"),
 
-  RATE_LIMIT_MAX: z.coerce.number().int().positive().default(1000),
+  RATE_LIMIT_MAX: z.coerce.number().int().positive().default(10000),
   RATE_LIMIT_WINDOW: z.string().default("1 minute"),
 });
 

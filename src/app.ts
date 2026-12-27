@@ -103,13 +103,21 @@ export async function buildApp(overrides?: Partial<AppEnv>): Promise<AppContext>
 
   await app.register(cors, { origin: true });
 
-  // Bonus: rate limiting (tuned generously so load simulators run smoothly).
+  // Bonus: rate limiting keyed per actor (or IP when unauthenticated)
+  // so load simulators running 100+ actors from one IP never collide.
   await app.register(rateLimit, {
     max: env.RATE_LIMIT_MAX,
     timeWindow: env.RATE_LIMIT_WINDOW,
-    keyGenerator: (req) => req.ip,
+    keyGenerator: (req) => {
+      const auth = req.headers.authorization;
+      if (typeof auth === "string" && auth.toLowerCase().startsWith("bearer ")) {
+        return `tok:${auth.slice(-16)}`;
+      }
+      return `ip:${req.ip}`;
+    },
     errorResponseBuilder: (_req, context) =>
-      formatErrorBody(
+      new AppError(
+        429,
         "RATE_LIMITED",
         `Rate limit exceeded (${context.max} requests per ${context.after})`,
       ),

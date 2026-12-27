@@ -117,7 +117,8 @@ async function main() {
       body: whBody,
     });
     if (!whRes.ok) {
-      throw new Error(`Webhook failed for ${order.id}: ${whRes.status}`);
+      const text = await whRes.text();
+      throw new Error(`Webhook failed for ${order.id}: ${whRes.status} ${text}`);
     }
 
     await jsonPost(

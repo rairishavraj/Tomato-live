@@ -44,11 +44,13 @@ export class DispatchWorker {
   private timer: NodeJS.Timeout | null = null;
   private processing = false;
   private wakeRequested = false;
+  private stopped = false;
 
   constructor(private readonly opts: DispatchWorkerOptions) {}
 
   start(): void {
     if (this.timer) return;
+    this.stopped = false;
     this.timer = setInterval(() => {
       void this.tick();
     }, this.opts.env.DISPATCH_POLL_MS);
@@ -56,6 +58,8 @@ export class DispatchWorker {
   }
 
   stop(): void {
+    this.stopped = true;
+    this.wakeRequested = false;
     if (this.timer) {
       clearInterval(this.timer);
       this.timer = null;
@@ -67,13 +71,15 @@ export class DispatchWorker {
    * while remaining completely outside the HTTP request lifecycle.
    */
   wake(): void {
+    if (this.stopped) return;
     this.wakeRequested = true;
     setImmediate(() => {
-      void this.tick();
+      if (!this.stopped) void this.tick();
     });
   }
 
   async tick(): Promise<number> {
+    if (this.stopped) return 0;
     if (this.processing) {
       this.wakeRequested = true;
       return 0;
@@ -83,12 +89,15 @@ export class DispatchWorker {
 
     try {
       do {
+        if (this.stopped) break;
         this.wakeRequested = false;
         const count = await this.processBatch();
         totalProcessed += count;
-      } while (this.wakeRequested);
+      } while (this.wakeRequested && !this.stopped);
     } catch (err) {
-      this.opts.logger?.error({ err }, "Dispatch worker tick error");
+      if (!this.stopped) {
+        this.opts.logger?.error({ err }, "Dispatch worker tick error");
+      }
     } finally {
       this.processing = false;
     }
