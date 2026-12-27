@@ -9,6 +9,19 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
   <link rel="stylesheet" href="/ui/styles.css" />
+  <script>
+    (function () {
+      try {
+        var raw = localStorage.getItem("tomato_auth");
+        var session = raw ? JSON.parse(raw) : null;
+        if (!session || !session.token) {
+          window.location.replace("/auth");
+        }
+      } catch (_e) {
+        window.location.replace("/auth");
+      }
+    })();
+  </script>
 </head>
 <body>
   <div class="app-shell">

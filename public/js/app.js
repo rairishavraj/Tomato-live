@@ -645,39 +645,75 @@ $("btnStartAutoMove").addEventListener("click", toggleAutoMove);
 $("btnAutoPlay").addEventListener("click", handleAutoPlay);
 $("supportForm").addEventListener("submit", handleAskSupport);
 
-// Auth session badge (reads localStorage populated by /auth).
-function renderAuthSession() {
+// Auth session guard: verify stored JWT against /api/auth/me or redirect to /auth.
+function redirectToAuth() {
+  localStorage.removeItem("tomato_auth");
+  window.location.replace("/auth");
+}
+
+function getStoredSession() {
   try {
     const raw = localStorage.getItem("tomato_auth");
     const session = raw ? JSON.parse(raw) : null;
-    if (session?.user && session?.token) {
-      $("authUserPill").hidden = false;
-      $("authUserRole").textContent = session.user.role;
-      $("authUserName").textContent = session.user.name || session.user.email || session.user.id;
-      $("btnAuthLink").hidden = true;
-      $("btnSignOut").hidden = false;
-      return;
-    }
+    if (session?.token) return session;
   } catch {
     // Ignore malformed storage.
   }
-  $("authUserPill").hidden = true;
-  $("btnAuthLink").hidden = false;
-  $("btnSignOut").hidden = true;
+  return null;
+}
+
+function applyAuthPill(user) {
+  $("authUserPill").hidden = false;
+  $("authUserRole").textContent = user.role;
+  $("authUserName").textContent = user.name || user.email || user.id;
+  $("btnAuthLink").hidden = true;
+  $("btnSignOut").hidden = false;
+}
+
+async function ensureAuthenticated() {
+  const session = getStoredSession();
+  if (!session) {
+    redirectToAuth();
+    return false;
+  }
+
+  if (session.user) {
+    applyAuthPill(session.user);
+  }
+
+  try {
+    const res = await fetch("/api/auth/me", {
+      headers: { Authorization: `Bearer ${session.token}` },
+    });
+    if (!res.ok) {
+      redirectToAuth();
+      return false;
+    }
+    const me = await res.json();
+    localStorage.setItem(
+      "tomato_auth",
+      JSON.stringify({ ...session, user: { ...session.user, ...me } }),
+    );
+    applyAuthPill(me);
+    return true;
+  } catch {
+    // Keep session if offline momentarily; server check runs next reload.
+    return true;
+  }
 }
 
 $("btnSignOut").addEventListener("click", () => {
-  localStorage.removeItem("tomato_auth");
-  renderAuthSession();
-  toast("Signed out");
+  redirectToAuth();
 });
 
 // Init
-renderAuthSession();
 $("inputIdemKey").value = randomIdemKey();
-void checkHealth();
-state.offerPollTimer = setInterval(() => {
-  if (state.activeOrder?.status === "READY" && !state.activeOrder?.rider_id) {
-    void refreshOffers();
-  }
-}, 2500);
+void ensureAuthenticated().then((ok) => {
+  if (!ok) return;
+  void checkHealth();
+  state.offerPollTimer = setInterval(() => {
+    if (state.activeOrder?.status === "READY" && !state.activeOrder?.rider_id) {
+      void refreshOffers();
+    }
+  }, 2500);
+});
